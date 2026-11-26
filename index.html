@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cones Trufados do Lucas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="CSS/style.css">
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="etiqueta">Feitos para adoçar seu dia</p>
+      <h1>Cones trufados do Lucas</h1>
+      <p>Casquinha crocante, recheio cremoso. Escolha seus sabores e peça pelo WhatsApp.</p>
+      <p id="aviso"></p>
+      <div class="acoes-hero">
+        <a class="btn btn-hero" href="#cardapio">Ver sabores <span aria-hidden="true">↓</span></a>
+        <button id="abrir-conta" class="link-conta" type="button">Área do cliente</button>
+      </div>
+    </div>
+    <div class="cone" style="--cor:#6b3420" aria-hidden="true"></div>
+  </header>
+
+  <main>
+    <section class="como-pedir" aria-label="Como fazer seu pedido">
+      <div><span>1</span> Escolha seus sabores</div>
+      <div><span>2</span> Informe retirada ou entrega</div>
+      <div><span>3</span> Envie pelo WhatsApp</div>
+    </section>
+
+    <div id="cardapio" class="titulo-cardapio">
+      <h2>Cardápio</h2>
+      <p>Qual vai ser o seu favorito?</p>
+    </div>
+    <section id="produtos" class="grid"></section>
+  </main>
+
+  <button id="abrir-carrinho" class="fab" type="button" aria-label="Ver pedido, 0 itens, total R$ 0,00">
+    <span>Ver pedido <small>(<span id="contador" aria-live="polite">0</span> <span id="rotulo-itens">itens</span>)</small></span>
+    <span id="total-carrinho" class="fab-total" aria-live="polite">R$ 0,00</span>
+  </button>
+  <div id="fundo" class="fundo"></div>
+
+  <aside id="carrinho" class="drawer" aria-label="Carrinho">
+    <div class="drawer-topo">
+      <h2>Seu pedido</h2>
+      <button id="fechar-carrinho" class="btn-simples" type="button">Fechar</button>
+    </div>
+    <div class="drawer-corpo">
+      <ul id="itens"></ul>
+
+      <label for="nome">Seu nome</label>
+      <input id="nome" type="text" autocomplete="name">
+
+      <label for="tipo">Como você quer receber?</label>
+      <select id="tipo">
+        <option value="retirada">Retirar com o Lucas</option>
+        <option value="entrega">Entrega</option>
+      </select>
+
+      <div id="linha-endereco" hidden>
+        <label for="endereco">Endereço de entrega</label>
+        <input id="endereco" type="text" autocomplete="street-address">
+        <small id="taxa-entrega"></small>
+      </div>
+
+      <label for="data">Data da retirada ou entrega</label>
+      <input id="data" type="date">
+
+      <label for="obs">Observações</label>
+      <textarea id="obs" rows="2" placeholder="Alergias, horário preferido, recado para o presente…"></textarea>
+
+      <div class="total"><span>Total</span><span id="total">R$ 0,00</span></div>
+      <p id="erro" class="erro" role="alert"></p>
+      <button id="enviar" class="btn grande" type="button">Enviar pedido pelo WhatsApp</button>
+    </div>
+  </aside>
+
+  <dialog id="conta" class="conta-modal" aria-labelledby="conta-titulo">
+    <div class="conta-topo">
+      <div>
+        <p class="etiqueta-conta">CONES TRUFADOS DO LUCAS</p>
+        <h2 id="conta-titulo">Área do cliente</h2>
+      </div>
+      <button id="fechar-conta" class="btn-simples" type="button" aria-label="Fechar área do cliente">Fechar</button>
+    </div>
+
+    <div class="abas-conta" role="tablist" aria-label="Acesso à conta">
+      <button id="tab-entrar" class="aba-conta" type="button" role="tab" aria-selected="true" aria-controls="form-entrar">Entrar</button>
+      <button id="tab-cadastro" class="aba-conta" type="button" role="tab" aria-selected="false" aria-controls="form-cadastro">Criar conta</button>
+    </div>
+
+    <p class="aviso-conta" role="status">A conexão segura de contas ainda não foi configurada. Estes campos estão desativados; nenhum dado será enviado ou salvo.</p>
+
+    <form id="form-entrar" role="tabpanel" aria-labelledby="tab-entrar">
+      <fieldset disabled>
+        <label for="email-entrar">E-mail</label>
+        <input id="email-entrar" type="email" autocomplete="email">
+        <label for="senha-entrar">Senha</label>
+        <input id="senha-entrar" type="password" autocomplete="current-password">
+        <button class="btn grande" type="submit">Entrar</button>
+      </fieldset>
+    </form>
+
+    <form id="form-cadastro" role="tabpanel" aria-labelledby="tab-cadastro" hidden>
+      <fieldset disabled>
+        <label for="nome-cadastro">Seu nome</label>
+        <input id="nome-cadastro" type="text" autocomplete="name">
+        <label for="email-cadastro">E-mail</label>
+        <input id="email-cadastro" type="email" autocomplete="email">
+        <label for="senha-cadastro">Crie uma senha</label>
+        <input id="senha-cadastro" type="password" autocomplete="new-password">
+        <button class="btn grande" type="submit">Criar conta</button>
+      </fieldset>
+    </form>
+  </dialog>
+
+  <script src="JS/produtos.js"></script>
+  <script src="JS/app.js"></script>
+</body>
+</html>
