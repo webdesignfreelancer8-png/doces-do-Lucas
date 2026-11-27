@@ -1,15 +1,25 @@
 const $ = (selector) => document.querySelector(selector);
-const brl = (value) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const brl = (value) => Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const carrinho = {};
+const avisosRemotos = [];
 let produtosAtivos = PRODUTOS;
+let catalogoDisponivel = true;
+let configuracaoDisponivel = true;
+let envioEmAndamento = false;
 
 const supabaseConfig = window.SUPABASE_CONFIG || {};
 const supabaseClient = window.supabase
-  && supabaseConfig.url?.startsWith("https://")
+  && typeof supabaseConfig.url === "string"
+  && supabaseConfig.url.startsWith("https://")
   && typeof supabaseConfig.anonKey === "string"
   && supabaseConfig.anonKey.length > 20
   ? window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey)
   : null;
+
+if (supabaseClient) {
+  catalogoDisponivel = false;
+  configuracaoDisponivel = false;
+}
 
 function abrir(aberto) {
   document.body.classList.toggle("aberto", aberto);
@@ -21,20 +31,55 @@ function formataData(iso) {
   return `${dia}/${mes}/${ano}`;
 }
 
+function criarTexto(tag, texto, classe) {
+  const elemento = document.createElement(tag);
+  elemento.textContent = texto;
+  if (classe) elemento.className = classe;
+  return elemento;
+}
+
 function renderProdutos() {
-  $("#produtos").innerHTML = produtosAtivos.map((produto) => `
-    <article class="card">
-      <div class="produto-visual" aria-hidden="true">
-        <div class="cone" style="--cor:${produto.cor}"></div>
-      </div>
-      <h3>${produto.nome}</h3>
-      <p>${produto.descricao}</p>
-      <div class="rodape">
-        <span class="preco">${brl(produto.preco)}</span>
-        <button class="btn" type="button" data-add="${produto.id}">+ Adicionar</button>
-      </div>
-    </article>
-  `).join("");
+  const grade = $("#produtos");
+  grade.replaceChildren();
+
+  if (!catalogoDisponivel || produtosAtivos.length === 0) {
+    const mensagem = !catalogoDisponivel
+      ? "Cardápio temporariamente indisponível. Tente novamente mais tarde."
+      : "Nenhum produto disponível no momento.";
+    grade.append(criarTexto("p", mensagem, "estado-catalogo"));
+    return;
+  }
+
+  const fragmento = document.createDocumentFragment();
+  produtosAtivos.forEach((produto) => {
+    const card = document.createElement("article");
+    card.className = "card";
+
+    const visual = document.createElement("div");
+    visual.className = "produto-visual";
+    visual.setAttribute("aria-hidden", "true");
+
+    const cone = document.createElement("div");
+    cone.className = "cone";
+    const cor = /^#[0-9a-f]{6}$/i.test(produto.cor) ? produto.cor : "#6b3420";
+    cone.style.setProperty("--cor", cor);
+    visual.append(cone);
+
+    const nome = criarTexto("h3", produto.nome);
+    const descricao = criarTexto("p", produto.descricao);
+    const rodape = document.createElement("div");
+    rodape.className = "rodape";
+    rodape.append(criarTexto("span", brl(produto.preco), "preco"));
+
+    const botao = criarTexto("button", "+ Adicionar", "btn");
+    botao.type = "button";
+    botao.dataset.add = String(produto.id);
+    rodape.append(botao);
+
+    card.append(visual, nome, descricao, rodape);
+    fragmento.append(card);
+  });
+  grade.append(fragmento);
 }
 
 function encontrarProduto(id) {
@@ -54,21 +99,40 @@ function renderCarrinho() {
   $("#contador").textContent = quantidade;
   $("#rotulo-itens").textContent = quantidade === 1 ? "item" : "itens";
 
-  $("#itens").innerHTML = ids.length
-    ? ids.map((id) => {
-        const produto = encontrarProduto(id);
-        if (!produto) return "";
-        return `
-          <li>
-            <span>${produto.nome}<small>${brl(produto.preco)} cada</small></span>
-            <div class="qtd">
-              <button type="button" data-menos="${id}" aria-label="Diminuir ${produto.nome}">-</button>
-              <b>${carrinho[id]}</b>
-              <button type="button" data-mais="${id}" aria-label="Aumentar ${produto.nome}">+</button>
-            </div>
-          </li>`;
-      }).join("")
-    : '<li class="vazio">Seu carrinho está vazio. Adicione um cone do cardápio.</li>';
+  const lista = $("#itens");
+  lista.replaceChildren();
+  if (ids.length === 0) {
+    lista.append(criarTexto("li", "Seu carrinho está vazio. Adicione um cone do cardápio.", "vazio"));
+  } else {
+    ids.forEach((id) => {
+      const produto = encontrarProduto(id);
+      if (!produto) return;
+
+      const item = document.createElement("li");
+      const detalhes = document.createElement("span");
+      detalhes.append(document.createTextNode(produto.nome));
+      detalhes.append(criarTexto("small", `${brl(produto.preco)} cada`));
+
+      const controles = document.createElement("div");
+      controles.className = "qtd";
+
+      const menos = criarTexto("button", "−");
+      menos.type = "button";
+      menos.dataset.menos = String(id);
+      menos.setAttribute("aria-label", `Diminuir ${produto.nome}`);
+
+      const totalItem = criarTexto("b", carrinho[id]);
+
+      const mais = criarTexto("button", "+");
+      mais.type = "button";
+      mais.dataset.mais = String(id);
+      mais.setAttribute("aria-label", `Aumentar ${produto.nome}`);
+
+      controles.append(menos, totalItem, mais);
+      item.append(detalhes, controles);
+      lista.append(item);
+    });
+  }
 
   const entrega = $("#tipo").value === "entrega";
   $("#linha-endereco").hidden = !entrega;
@@ -90,10 +154,21 @@ function validarPedido() {
   const endereco = $("#endereco").value.trim();
   let erro = "";
 
-  if (!Object.keys(carrinho).length) erro = "Adicione pelo menos um cone ao carrinho.";
-  else if (!nome) erro = "Informe seu nome.";
-  else if (!data || data < $("#data").min) erro = `Escolha uma data a partir de ${formataData($("#data").min)}.`;
-  else if (entrega && !endereco) erro = "Informe o endereço de entrega.";
+  if (!Object.keys(carrinho).length) {
+    erro = "Adicione pelo menos um cone ao carrinho.";
+  } else if (!nome) {
+    erro = "Informe seu nome.";
+  } else if (!data || data < $("#data").min) {
+    erro = `Escolha uma data a partir de ${formataData($("#data").min)}.`;
+  } else if (entrega && !endereco) {
+    erro = "Informe o endereço de entrega.";
+  } else if (!catalogoDisponivel || produtosAtivos.length === 0) {
+    erro = "O cardápio não está disponível para receber pedidos.";
+  } else if (supabaseClient && !configuracaoDisponivel) {
+    erro = "As configurações da loja não carregaram. Tente novamente mais tarde.";
+  } else if (!/^\d{10,15}$/.test(CONFIG.whatsapp)) {
+    erro = "O WhatsApp da loja ainda não foi configurado.";
+  }
 
   $("#erro").textContent = erro;
   return !erro;
@@ -102,9 +177,10 @@ function validarPedido() {
 async function salvarPedidoNoBanco() {
   if (!supabaseClient) return true;
 
-  const { data, error: sessaoErro } = await supabaseClient.auth.getSession();
-  if (sessaoErro || !data.session) {
-    $("#erro").textContent = "Entre na sua conta antes de salvar o pedido no banco.";
+  const { data, error: erroSessao } = await supabaseClient.auth.getSession();
+  if (erroSessao) throw new Error(`Não foi possível verificar a conta: ${erroSessao.message}`);
+  if (!data.session) {
+    $("#aviso-conta").textContent = "Entre ou crie uma conta para registrar seu pedido.";
     $("#conta").showModal();
     return false;
   }
@@ -113,7 +189,6 @@ async function salvarPedidoNoBanco() {
     product_id: Number(id),
     quantity: carrinho[id]
   }));
-
   const { error } = await supabaseClient.rpc("create_customer_order", {
     p_customer_name: $("#nome").value.trim(),
     p_fulfillment: $("#tipo").value === "entrega" ? "delivery" : "pickup",
@@ -122,11 +197,7 @@ async function salvarPedidoNoBanco() {
     p_notes: $("#obs").value.trim(),
     p_items: itens
   });
-
-  if (error) {
-    $("#erro").textContent = `Não foi possível salvar o pedido: ${error.message}`;
-    return false;
-  }
+  if (error) throw new Error(`Não foi possível registrar o pedido: ${error.message}`);
   return true;
 }
 
@@ -153,23 +224,49 @@ function montarMensagem() {
 }
 
 async function enviarPedido() {
-  if (!validarPedido()) return;
-  const salvo = await salvarPedidoNoBanco();
-  if (!salvo) return;
+  if (envioEmAndamento || !validarPedido()) return;
 
-  if (!/^\d{10,15}$/.test(CONFIG.whatsapp)) {
-    $("#erro").textContent = "Configure o número do WhatsApp em JS/produtos.js antes de enviar pedidos.";
-    $("#erro").scrollIntoView({ block: "nearest" });
+  const janelaWhatsApp = window.open("about:blank", "_blank");
+  if (!janelaWhatsApp) {
+    $("#erro").textContent = "Permita pop-ups para abrir o WhatsApp e enviar seu pedido.";
     return;
   }
 
-  window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(montarMensagem())}`, "_blank");
+  envioEmAndamento = true;
+  const botao = $("#enviar");
+  botao.disabled = true;
+  botao.setAttribute("aria-busy", "true");
+  botao.textContent = "Registrando pedido...";
+  $("#erro").textContent = "";
+
+  try {
+    const salvo = await salvarPedidoNoBanco();
+    if (!salvo) {
+      janelaWhatsApp.close();
+      return;
+    }
+
+    janelaWhatsApp.opener = null;
+    janelaWhatsApp.location.replace(
+      `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(montarMensagem())}`
+    );
+    $("#erro").textContent = "Pedido registrado. Conclua o envio na conversa do WhatsApp.";
+  } catch (error) {
+    janelaWhatsApp.close();
+    console.error("Falha ao enviar pedido:", error);
+    $("#erro").textContent = error.message || "Não foi possível enviar o pedido. Tente novamente.";
+  } finally {
+    envioEmAndamento = false;
+    botao.disabled = false;
+    botao.removeAttribute("aria-busy");
+    botao.textContent = "Enviar pedido pelo WhatsApp";
+  }
 }
 
 async function carregarDadosRemotos() {
   if (!supabaseClient) return;
 
-  const [produtosResposta, configuracaoResposta] = await Promise.all([
+  const resultados = await Promise.allSettled([
     supabaseClient
       .from("products")
       .select("id, name, description, price, color")
@@ -178,24 +275,45 @@ async function carregarDadosRemotos() {
       .order("id"),
     supabaseClient
       .from("store_settings")
-      .select("delivery_fee, minimum_lead_days")
+      .select("delivery_fee, minimum_lead_days, whatsapp_number")
       .eq("id", true)
       .maybeSingle()
   ]);
 
-  if (!produtosResposta.error && produtosResposta.data?.length) {
-    produtosAtivos = produtosResposta.data.map((produto) => ({
+  const [produtosResultado, configuracaoResultado] = resultados;
+  if (produtosResultado.status === "fulfilled" && !produtosResultado.value.error) {
+    produtosAtivos = (produtosResultado.value.data || []).map((produto) => ({
       id: produto.id,
       nome: produto.name,
       descricao: produto.description || "",
       preco: Number(produto.price),
       cor: produto.color
     }));
+    catalogoDisponivel = produtosAtivos.length > 0;
+    if (!catalogoDisponivel) avisosRemotos.push("Nenhum produto ativo foi encontrado no catálogo.");
+  } else {
+    const erro = produtosResultado.status === "rejected"
+      ? produtosResultado.reason
+      : produtosResultado.value.error;
+    produtosAtivos = [];
+    catalogoDisponivel = false;
+    avisosRemotos.push("Não foi possível carregar o catálogo do Supabase.");
+    console.error("Falha ao carregar produtos:", erro);
   }
 
-  if (!configuracaoResposta.error && configuracaoResposta.data) {
-    CONFIG.taxaEntrega = Number(configuracaoResposta.data.delivery_fee);
-    CONFIG.antecedenciaDias = Number(configuracaoResposta.data.minimum_lead_days);
+  if (configuracaoResultado.status === "fulfilled" && !configuracaoResultado.value.error
+    && configuracaoResultado.value.data) {
+    CONFIG.taxaEntrega = Number(configuracaoResultado.value.data.delivery_fee);
+    CONFIG.antecedenciaDias = Number(configuracaoResultado.value.data.minimum_lead_days);
+    CONFIG.whatsapp = configuracaoResultado.value.data.whatsapp_number || "";
+    configuracaoDisponivel = true;
+  } else {
+    const erro = configuracaoResultado.status === "rejected"
+      ? configuracaoResultado.reason
+      : configuracaoResultado.value.error;
+    configuracaoDisponivel = false;
+    avisosRemotos.push("Configurações da loja indisponíveis. Execute o supabase-schema.sql atualizado no Supabase.");
+    console.error("Falha ao carregar configurações da loja:", erro);
   }
 }
 
@@ -204,7 +322,7 @@ function configurarContas() {
   if (!supabaseClient) {
     fieldsets.forEach((fieldset) => { fieldset.disabled = true; });
     $("#aviso-conta").textContent =
-      "A conexão segura de contas ainda não foi configurada. Configure a URL e a chave pública do Supabase.";
+      "A conexão de contas ainda não foi configurada. Login e cadastro estão temporariamente indisponíveis.";
     return;
   }
 
@@ -212,15 +330,64 @@ function configurarContas() {
   $("#aviso-conta").textContent = "Digite seus dados para entrar ou criar uma conta.";
 }
 
-function selecionarAbaConta(aba) {
+function selecionarAbaConta(aba, focar = false) {
   const entrar = aba === "entrar";
+  const botao = entrar ? $("#tab-entrar") : $("#tab-cadastro");
   $("#tab-entrar").setAttribute("aria-selected", String(entrar));
   $("#tab-cadastro").setAttribute("aria-selected", String(!entrar));
+  $("#tab-entrar").tabIndex = entrar ? 0 : -1;
+  $("#tab-cadastro").tabIndex = entrar ? -1 : 0;
   $("#form-entrar").hidden = !entrar;
   $("#form-cadastro").hidden = entrar;
+  if (focar) botao.focus();
+}
+
+function configurarEventosDeConta() {
+  $("#form-entrar").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const botao = $("#form-entrar button[type='submit']");
+    botao.disabled = true;
+    $("#aviso-conta").textContent = "Verificando acesso...";
+    try {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: $("#email-entrar").value.trim(),
+        password: $("#senha-entrar").value
+      });
+      if (error) throw error;
+      conta.close();
+      $("#erro").textContent = `Conta conectada (${data.user.email}). Clique novamente para enviar o pedido.`;
+    } catch (error) {
+      $("#aviso-conta").textContent = `Não foi possível entrar: ${error.message}`;
+    } finally {
+      botao.disabled = false;
+    }
+  });
+
+  $("#form-cadastro").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const botao = $("#form-cadastro button[type='submit']");
+    botao.disabled = true;
+    $("#aviso-conta").textContent = "Criando sua conta...";
+    try {
+      const { error } = await supabaseClient.auth.signUp({
+        email: $("#email-cadastro").value.trim(),
+        password: $("#senha-cadastro").value,
+        options: { data: { full_name: $("#nome-cadastro").value.trim() } }
+      });
+      if (error) throw error;
+      $("#aviso-conta").textContent = "Conta criada. Confira seu e-mail, caso a confirmação esteja habilitada.";
+      $("#form-cadastro").reset();
+      selecionarAbaConta("entrar", true);
+    } catch (error) {
+      $("#aviso-conta").textContent = `Não foi possível criar a conta: ${error.message}`;
+    } finally {
+      botao.disabled = false;
+    }
+  });
 }
 
 document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
   const botao = event.target.closest("button");
   if (!botao) return;
   const { add, mais, menos } = botao.dataset;
@@ -248,57 +415,50 @@ $("#abrir-conta").addEventListener("click", () => {
 $("#fechar-conta").addEventListener("click", () => conta.close());
 $("#tab-entrar").addEventListener("click", () => selecionarAbaConta("entrar"));
 $("#tab-cadastro").addEventListener("click", () => selecionarAbaConta("cadastro"));
+$(".abas-conta").addEventListener("keydown", (event) => {
+  const tabs = [$("#tab-entrar"), $("#tab-cadastro")];
+  const current = tabs.indexOf(document.activeElement);
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    event.preventDefault();
+    const next = (current + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+    selecionarAbaConta(next === 0 ? "entrar" : "cadastro", true);
+  } else if (event.key === "Home" || event.key === "End") {
+    event.preventDefault();
+    selecionarAbaConta(event.key === "Home" ? "entrar" : "cadastro", true);
+  }
+});
 conta.addEventListener("click", (event) => {
   if (event.target === conta) conta.close();
 });
 
-if (supabaseClient) {
-  $("#form-entrar").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const email = $("#email-entrar").value.trim();
-    const senha = $("#senha-entrar").value;
-    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: senha });
-    if (error) {
-      $("#aviso-conta").textContent = `Não foi possível entrar: ${error.message}`;
-      return;
-    }
-    $("#aviso-conta").textContent = `Você entrou como ${data.user.email}.`;
-  });
-
-  $("#form-cadastro").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const nome = $("#nome-cadastro").value.trim();
-    const email = $("#email-cadastro").value.trim();
-    const senha = $("#senha-cadastro").value;
-    if (!nome) {
-      $("#aviso-conta").textContent = "Informe seu nome.";
-      return;
-    }
-    const { error } = await supabaseClient.auth.signUp({
-      email,
-      password: senha,
-      options: { data: { full_name: nome } }
-    });
-    if (error) {
-      $("#aviso-conta").textContent = `Não foi possível criar a conta: ${error.message}`;
-      return;
-    }
-    $("#aviso-conta").textContent = "Conta criada. Confira seu e-mail, caso a confirmação esteja habilitada.";
-  });
-}
+if (supabaseClient) configurarEventosDeConta();
 
 async function iniciarLoja() {
+  $("#aviso").textContent = "Carregando cardápio...";
   await carregarDadosRemotos();
   const minimo = new Date();
   minimo.setDate(minimo.getDate() + CONFIG.antecedenciaDias);
   $("#data").min =
     `${minimo.getFullYear()}-${String(minimo.getMonth() + 1).padStart(2, "0")}-${String(minimo.getDate()).padStart(2, "0")}`;
-  $("#aviso").textContent =
-    `Encomendas com ${CONFIG.antecedenciaDias} ${CONFIG.antecedenciaDias === 1 ? "dia" : "dias"} de antecedência.`;
+  $("#aviso").textContent = [
+    `Encomendas com ${CONFIG.antecedenciaDias} ${CONFIG.antecedenciaDias === 1 ? "dia" : "dias"} de antecedência.`,
+    ...avisosRemotos
+  ].join(" ");
+  $("#pedido-info").textContent = supabaseClient
+    ? "É necessário entrar ou criar uma conta para registrar e enviar o pedido."
+    : "O pedido será enviado pelo WhatsApp; o histórico não será salvo no site.";
   renderProdutos();
   renderCarrinho();
   configurarContas();
   abrir(false);
 }
 
-iniciarLoja();
+iniciarLoja().catch((error) => {
+  console.error("Falha ao iniciar a loja:", error);
+  catalogoDisponivel = !supabaseClient;
+  configuracaoDisponivel = !supabaseClient;
+  produtosAtivos = supabaseClient ? [] : PRODUTOS;
+  $("#aviso").textContent = "Não foi possível iniciar a loja. Atualize a página ou tente novamente mais tarde.";
+  renderProdutos();
+  renderCarrinho();
+});

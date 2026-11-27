@@ -1,4 +1,5 @@
-// Edite aqui: número do WhatsApp (DDI + DDD + número, só dígitos), antecedência e taxa de entrega.
+// Valores de demonstração usados somente quando o Supabase não está configurado.
+// Na loja publicada, o WhatsApp e as configurações vêm do painel administrativo.
 const CONFIG = {
   whatsapp: "",
   antecedenciaDias: 1,

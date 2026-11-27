@@ -58,6 +58,10 @@
             <label for="antecedencia">Antecedência mínima (dias)</label>
             <input id="antecedencia" type="number" min="0" step="1" required>
           </div>
+          <div>
+            <label for="whatsapp">WhatsApp da loja</label>
+            <input id="whatsapp" type="tel" inputmode="numeric" pattern="[0-9]{10,15}" minlength="10" maxlength="15" autocomplete="tel" required>
+          </div>
           <button class="botao" type="submit">Salvar configurações</button>
         </form>
         <p id="config-status" class="status" role="status"></p>
@@ -122,7 +126,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="JS/supabase-config.js"></script>
-  <script src="JS/admin.js"></script>
+  <script src="JS/supabase-config.js?v=2"></script>
+  <script src="JS/admin.js?v=2"></script>
 </body>
 </html>

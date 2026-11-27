@@ -62,7 +62,7 @@ if (!client) {
   async function loadSettings() {
     const { data, error } = await client
       .from("store_settings")
-      .select("delivery_fee, minimum_lead_days")
+      .select("delivery_fee, minimum_lead_days, whatsapp_number")
       .eq("id", true)
       .single();
     if (error) {
@@ -71,6 +71,7 @@ if (!client) {
     }
     $("#taxa").value = data.delivery_fee;
     $("#antecedencia").value = data.minimum_lead_days;
+    $("#whatsapp").value = data.whatsapp_number || "";
     status("#config-status", "");
   }
 
@@ -78,13 +79,22 @@ if (!client) {
     event.preventDefault();
     const deliveryFee = Number($("#taxa").value);
     const leadDays = Number($("#antecedencia").value);
+    const whatsappNumber = $("#whatsapp").value.trim();
     if (!Number.isFinite(deliveryFee) || deliveryFee < 0 || !Number.isInteger(leadDays) || leadDays < 0) {
       status("#config-status", "Confira a taxa e a antecedência informadas.", "erro");
       return;
     }
+    if (!/^\d{10,15}$/.test(whatsappNumber)) {
+      status("#config-status", "Informe o WhatsApp com DDI e DDD, somente números (10 a 15 dígitos).", "erro");
+      return;
+    }
     const { error } = await client
       .from("store_settings")
-      .update({ delivery_fee: deliveryFee, minimum_lead_days: leadDays })
+      .update({
+        delivery_fee: deliveryFee,
+        minimum_lead_days: leadDays,
+        whatsapp_number: whatsappNumber
+      })
       .eq("id", true);
     if (error) {
       status("#config-status", `Não foi possível salvar: ${error.message}`, "erro");

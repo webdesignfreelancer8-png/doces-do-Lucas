@@ -49,8 +49,17 @@ create table if not exists public.store_settings (
   id boolean primary key default true check (id),
   delivery_fee numeric(10, 2) not null default 5.00 check (delivery_fee >= 0),
   minimum_lead_days integer not null default 1 check (minimum_lead_days >= 0),
+  whatsapp_number text not null default '',
   updated_at timestamptz not null default now()
 );
+
+alter table public.store_settings
+  add column if not exists whatsapp_number text not null default '';
+alter table public.store_settings
+  drop constraint if exists store_settings_whatsapp_number_format;
+alter table public.store_settings
+  add constraint store_settings_whatsapp_number_format
+  check (whatsapp_number = '' or whatsapp_number ~ '^[0-9]{10,15}$');
 
 insert into public.store_settings (id)
 values (true)
@@ -431,7 +440,7 @@ grant select on public.user_roles to authenticated;
 grant insert, update, delete on public.products to authenticated;
 grant select on public.store_settings to authenticated;
 grant select on public.store_settings to anon;
-grant update (delivery_fee, minimum_lead_days) on public.store_settings to authenticated;
+grant update (delivery_fee, minimum_lead_days, whatsapp_number) on public.store_settings to authenticated;
 grant select on public.orders, public.order_items to authenticated;
 grant update (status) on public.orders to authenticated;
 

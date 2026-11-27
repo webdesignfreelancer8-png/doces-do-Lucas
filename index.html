@@ -15,7 +15,7 @@
       <p class="etiqueta">Feitos para adoçar seu dia</p>
       <h1>Cones trufados do Lucas</h1>
       <p>Casquinha crocante, recheio cremoso. Escolha seus sabores e peça pelo WhatsApp.</p>
-      <p id="aviso"></p>
+      <p id="aviso" aria-live="polite"></p>
       <div class="acoes-hero">
         <a class="btn btn-hero" href="#cardapio">Ver sabores <span aria-hidden="true">↓</span></a>
         <button id="abrir-conta" class="link-conta" type="button">Área do cliente</button>
@@ -53,7 +53,7 @@
       <ul id="itens"></ul>
 
       <label for="nome">Seu nome</label>
-      <input id="nome" type="text" autocomplete="name">
+      <input id="nome" type="text" autocomplete="name" maxlength="120" required>
 
       <label for="tipo">Como você quer receber?</label>
       <select id="tipo">
@@ -63,19 +63,20 @@
 
       <div id="linha-endereco" hidden>
         <label for="endereco">Endereço de entrega</label>
-        <input id="endereco" type="text" autocomplete="street-address">
+        <input id="endereco" type="text" autocomplete="street-address" maxlength="500">
         <small id="taxa-entrega"></small>
       </div>
 
       <label for="data">Data da retirada ou entrega</label>
-      <input id="data" type="date">
+      <input id="data" type="date" required>
 
       <label for="obs">Observações</label>
-      <textarea id="obs" rows="2" placeholder="Alergias, horário preferido, recado para o presente…"></textarea>
+      <textarea id="obs" rows="2" maxlength="1000" placeholder="Alergias, horário preferido, recado para o presente…"></textarea>
 
       <div class="total"><span>Total</span><span id="total">R$ 0,00</span></div>
       <p id="erro" class="erro" role="alert"></p>
       <button id="enviar" class="btn grande" type="button">Enviar pedido pelo WhatsApp</button>
+      <p id="pedido-info" class="ajuda-pedido">Para registrar e enviar o pedido, entre ou crie uma conta.</p>
     </div>
   </aside>
 
@@ -89,8 +90,8 @@
     </div>
 
     <div class="abas-conta" role="tablist" aria-label="Acesso à conta">
-      <button id="tab-entrar" class="aba-conta" type="button" role="tab" aria-selected="true" aria-controls="form-entrar">Entrar</button>
-      <button id="tab-cadastro" class="aba-conta" type="button" role="tab" aria-selected="false" aria-controls="form-cadastro">Criar conta</button>
+      <button id="tab-entrar" class="aba-conta" type="button" role="tab" tabindex="0" aria-selected="true" aria-controls="form-entrar">Entrar</button>
+      <button id="tab-cadastro" class="aba-conta" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="form-cadastro">Criar conta</button>
     </div>
 
     <p id="aviso-conta" class="aviso-conta" role="status">A conexão segura de contas ainda não foi configurada. Configure o Supabase para ativar login e cadastro.</p>
@@ -98,9 +99,9 @@
     <form id="form-entrar" role="tabpanel" aria-labelledby="tab-entrar">
       <fieldset disabled>
         <label for="email-entrar">E-mail</label>
-        <input id="email-entrar" type="email" autocomplete="email">
+        <input id="email-entrar" type="email" autocomplete="email" required>
         <label for="senha-entrar">Senha</label>
-        <input id="senha-entrar" type="password" autocomplete="current-password">
+        <input id="senha-entrar" type="password" autocomplete="current-password" required>
         <button class="btn grande" type="submit">Entrar</button>
       </fieldset>
     </form>
@@ -108,19 +109,19 @@
     <form id="form-cadastro" role="tabpanel" aria-labelledby="tab-cadastro" hidden>
       <fieldset disabled>
         <label for="nome-cadastro">Seu nome</label>
-        <input id="nome-cadastro" type="text" autocomplete="name">
+        <input id="nome-cadastro" type="text" autocomplete="name" maxlength="120" required>
         <label for="email-cadastro">E-mail</label>
-        <input id="email-cadastro" type="email" autocomplete="email">
+        <input id="email-cadastro" type="email" autocomplete="email" required>
         <label for="senha-cadastro">Crie uma senha</label>
-        <input id="senha-cadastro" type="password" autocomplete="new-password">
+        <input id="senha-cadastro" type="password" autocomplete="new-password" minlength="8" required>
         <button class="btn grande" type="submit">Criar conta</button>
       </fieldset>
     </form>
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="JS/supabase-config.js"></script>
-  <script src="JS/produtos.js"></script>
-  <script src="JS/app.js"></script>
+  <script src="JS/supabase-config.js?v=2"></script>
+  <script src="JS/produtos.js?v=2"></script>
+  <script src="JS/app.js?v=7"></script>
 </body>
 </html>
