@@ -1,6 +1,6 @@
 // Edite aqui: número do WhatsApp (DDI + DDD + número, só dígitos), antecedência e taxa de entrega.
 const CONFIG = {
-  whatsapp: "5511999999999",
+  whatsapp: "",
   antecedenciaDias: 1,
   taxaEntrega: 5
 };

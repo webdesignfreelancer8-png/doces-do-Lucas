@@ -93,7 +93,7 @@
       <button id="tab-cadastro" class="aba-conta" type="button" role="tab" aria-selected="false" aria-controls="form-cadastro">Criar conta</button>
     </div>
 
-    <p class="aviso-conta" role="status">A conexão segura de contas ainda não foi configurada. Estes campos estão desativados; nenhum dado será enviado ou salvo.</p>
+    <p id="aviso-conta" class="aviso-conta" role="status">A conexão segura de contas ainda não foi configurada. Configure o Supabase para ativar login e cadastro.</p>
 
     <form id="form-entrar" role="tabpanel" aria-labelledby="tab-entrar">
       <fieldset disabled>
@@ -118,6 +118,8 @@
     </form>
   </dialog>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="JS/supabase-config.js"></script>
   <script src="JS/produtos.js"></script>
   <script src="JS/app.js"></script>
 </body>

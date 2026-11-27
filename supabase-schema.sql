@@ -301,6 +301,12 @@ alter table public.store_settings enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 
+drop policy if exists "Anyone can read store settings" on public.store_settings;
+create policy "Anyone can read store settings"
+  on public.store_settings for select
+  to anon, authenticated
+  using (id = true);
+
 drop policy if exists "Anyone can read active products" on public.products;
 create policy "Anyone can read active products"
   on public.products for select
@@ -424,6 +430,7 @@ grant update (full_name, phone) on public.profiles to authenticated;
 grant select on public.user_roles to authenticated;
 grant insert, update, delete on public.products to authenticated;
 grant select on public.store_settings to authenticated;
+grant select on public.store_settings to anon;
 grant update (delivery_fee, minimum_lead_days) on public.store_settings to authenticated;
 grant select on public.orders, public.order_items to authenticated;
 grant update (status) on public.orders to authenticated;
