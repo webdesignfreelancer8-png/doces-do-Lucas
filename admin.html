@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administração | Cones Trufados do Lucas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="CSS/admin.css">
+</head>
+<body>
+  <header class="topo">
+    <a href="index.html">← Voltar à loja</a>
+    <p>CONES TRUFADOS DO LUCAS</p>
+  </header>
+
+  <main>
+    <p id="config-aviso" class="aviso" role="status" hidden>
+      Configure a URL e a chave pública do Supabase em <code>JS/supabase-config.js</code>.
+      Não use a chave secreta <code>service_role</code> neste site.
+    </p>
+
+    <section id="login" class="cartao login">
+      <p class="sobretitulo">ACESSO RESTRITO</p>
+      <h1>Painel administrativo</h1>
+      <p>Entre com a conta que recebeu a função de administrador no banco.</p>
+      <form id="login-form">
+        <fieldset id="login-fields">
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" autocomplete="username" required>
+          <label for="senha">Senha</label>
+          <input id="senha" name="password" type="password" autocomplete="current-password" required>
+          <button class="botao" type="submit">Entrar</button>
+        </fieldset>
+        <p id="login-status" class="status" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="painel" hidden>
+      <div class="painel-topo">
+        <div>
+          <p class="sobretitulo">ÁREA SEGURA</p>
+          <h1>Administração</h1>
+          <p id="admin-email"></p>
+        </div>
+        <button id="sair" class="botao secundario" type="button">Sair</button>
+      </div>
+
+      <section class="cartao">
+        <h2>Configurações da loja</h2>
+        <form id="config-form" class="form-linha">
+          <div>
+            <label for="taxa">Taxa de entrega (R$)</label>
+            <input id="taxa" type="number" min="0" step="0.01" required>
+          </div>
+          <div>
+            <label for="antecedencia">Antecedência mínima (dias)</label>
+            <input id="antecedencia" type="number" min="0" step="1" required>
+          </div>
+          <button class="botao" type="submit">Salvar configurações</button>
+        </form>
+        <p id="config-status" class="status" role="status"></p>
+      </section>
+
+      <section class="cartao">
+        <h2>Produtos</h2>
+        <form id="produto-form" class="form-produto">
+          <div>
+            <label for="produto-nome">Nome</label>
+            <input id="produto-nome" maxlength="120" required>
+          </div>
+          <div>
+            <label for="produto-descricao">Descrição</label>
+            <input id="produto-descricao" maxlength="500">
+          </div>
+          <div>
+            <label for="produto-preco">Preço (R$)</label>
+            <input id="produto-preco" type="number" min="0" step="0.01" required>
+          </div>
+          <div>
+            <label for="produto-cor">Cor</label>
+            <input id="produto-cor" type="color" value="#6b3420">
+          </div>
+          <button class="botao" type="submit">Adicionar produto</button>
+        </form>
+        <p id="produto-status" class="status" role="status"></p>
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr><th>Nome</th><th>Descrição</th><th>Preço</th><th>Cor</th><th>Ativo</th><th>Ações</th></tr>
+            </thead>
+            <tbody id="produtos"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="cartao">
+        <h2>Pedidos</h2>
+        <p id="pedido-status" class="status" role="status"></p>
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr><th>Data</th><th>Cliente</th><th>Recebimento</th><th>Itens</th><th>Total</th><th>Status</th><th>Ação</th></tr>
+            </thead>
+            <tbody id="pedidos"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="cartao">
+        <h2>Clientes</h2>
+        <p id="cliente-status" class="status" role="status"></p>
+        <div class="tabela-wrap">
+          <table>
+            <thead><tr><th>Nome</th><th>Telefone</th><th>Conta criada</th></tr></thead>
+            <tbody id="clientes"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="JS/supabase-config.js"></script>
+  <script src="JS/admin.js"></script>
+</body>
+</html>

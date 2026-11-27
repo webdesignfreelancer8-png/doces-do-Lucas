@@ -1,5 +1,5 @@
 -- Supabase schema for customer accounts, catalog, and order history.
--- Run this once in the Supabase SQL Editor.
+-- Run in the Supabase SQL Editor. The statements are safe to re-run to apply updates.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -9,6 +9,13 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now(),
   constraint profiles_full_name_length check (char_length(full_name) <= 120),
   constraint profiles_phone_length check (phone is null or char_length(phone) <= 30)
+);
+
+create table if not exists public.user_roles (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  role text not null check (role in ('admin')),
+  created_at timestamptz not null default now(),
+  primary key (user_id, role)
 );
 
 create table if not exists public.products (
@@ -98,6 +105,21 @@ begin
 end;
 $$;
 
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+      from public.user_roles
+     where user_id = (select auth.uid())
+       and role = 'admin'
+  );
+$$;
+
 create or replace function public.create_profile_for_new_user()
 returns trigger
 language plpgsql
@@ -118,6 +140,11 @@ $$;
 drop trigger if exists profiles_set_updated_at on public.profiles;
 create trigger profiles_set_updated_at
 before update on public.profiles
+for each row execute function public.set_updated_at();
+
+drop trigger if exists store_settings_set_updated_at on public.store_settings;
+create trigger store_settings_set_updated_at
+before update on public.store_settings
 for each row execute function public.set_updated_at();
 
 drop trigger if exists on_auth_user_created on auth.users;
@@ -268,6 +295,7 @@ end;
 $$;
 
 alter table public.profiles enable row level security;
+alter table public.user_roles enable row level security;
 alter table public.products enable row level security;
 alter table public.store_settings enable row level security;
 alter table public.orders enable row level security;
@@ -279,11 +307,48 @@ create policy "Anyone can read active products"
   to anon, authenticated
   using (is_active = true);
 
+drop policy if exists "Admins can read all products" on public.products;
+create policy "Admins can read all products"
+  on public.products for select
+  to authenticated
+  using (public.is_admin());
+
+drop policy if exists "Admins can add products" on public.products;
+create policy "Admins can add products"
+  on public.products for insert
+  to authenticated
+  with check (public.is_admin());
+
+drop policy if exists "Admins can edit products" on public.products;
+create policy "Admins can edit products"
+  on public.products for update
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "Admins can remove products" on public.products;
+create policy "Admins can remove products"
+  on public.products for delete
+  to authenticated
+  using (public.is_admin());
+
+drop policy if exists "Users can read their own roles" on public.user_roles;
+create policy "Users can read their own roles"
+  on public.user_roles for select
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
 drop policy if exists "Customers can read their profile" on public.profiles;
 create policy "Customers can read their profile"
   on public.profiles for select
   to authenticated
   using ((select auth.uid()) = id);
+
+drop policy if exists "Admins can read customer profiles" on public.profiles;
+create policy "Admins can read customer profiles"
+  on public.profiles for select
+  to authenticated
+  using (public.is_admin());
 
 drop policy if exists "Customers can update their profile" on public.profiles;
 create policy "Customers can update their profile"
@@ -292,11 +357,44 @@ create policy "Customers can update their profile"
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id);
 
+drop policy if exists "Admins can update customer profiles" on public.profiles;
+create policy "Admins can update customer profiles"
+  on public.profiles for update
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "Admins can read store settings" on public.store_settings;
+create policy "Admins can read store settings"
+  on public.store_settings for select
+  to authenticated
+  using (public.is_admin());
+
+drop policy if exists "Admins can update store settings" on public.store_settings;
+create policy "Admins can update store settings"
+  on public.store_settings for update
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
 drop policy if exists "Customers can read their orders" on public.orders;
 create policy "Customers can read their orders"
   on public.orders for select
   to authenticated
   using ((select auth.uid()) = user_id);
+
+drop policy if exists "Admins can read all orders" on public.orders;
+create policy "Admins can read all orders"
+  on public.orders for select
+  to authenticated
+  using (public.is_admin());
+
+drop policy if exists "Admins can update order status" on public.orders;
+create policy "Admins can update order status"
+  on public.orders for update
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
 
 drop policy if exists "Customers can read their order items" on public.order_items;
 create policy "Customers can read their order items"
@@ -311,17 +409,35 @@ create policy "Customers can read their order items"
     )
   );
 
+drop policy if exists "Admins can read all order items" on public.order_items;
+create policy "Admins can read all order items"
+  on public.order_items for select
+  to authenticated
+  using (public.is_admin());
+
 grant usage on schema public to anon, authenticated;
-revoke all on public.profiles, public.products, public.store_settings, public.orders, public.order_items
+revoke all on public.profiles, public.user_roles, public.products, public.store_settings, public.orders, public.order_items
   from public, anon, authenticated;
 grant select on public.products to anon, authenticated;
 grant select on public.profiles to authenticated;
 grant update (full_name, phone) on public.profiles to authenticated;
+grant select on public.user_roles to authenticated;
+grant insert, update, delete on public.products to authenticated;
+grant select on public.store_settings to authenticated;
+grant update (delivery_fee, minimum_lead_days) on public.store_settings to authenticated;
 grant select on public.orders, public.order_items to authenticated;
-revoke all on public.store_settings from public, anon, authenticated;
+grant update (status) on public.orders to authenticated;
 
 revoke all on function public.set_updated_at() from public, anon, authenticated;
+revoke all on function public.is_admin() from public, anon, authenticated;
+grant execute on function public.is_admin() to authenticated;
 revoke all on function public.create_profile_for_new_user() from public, anon, authenticated;
 revoke all on function public.create_customer_order(text, text, text, date, text, jsonb)
   from public, anon, authenticated;
 grant execute on function public.create_customer_order(text, text, text, date, text, jsonb) to authenticated;
+
+-- Bootstrap an administrator only after creating their account in Supabase Auth.
+-- Run this manually in the SQL Editor, replacing the email with the owner's email:
+-- insert into public.user_roles (user_id, role)
+-- select id, 'admin' from auth.users where email = 'owner@example.com'
+-- on conflict (user_id, role) do nothing;
